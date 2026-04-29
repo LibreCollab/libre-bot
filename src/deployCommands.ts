@@ -1,4 +1,8 @@
 import { REST, Routes } from "discord.js";
+import type {
+  RESTPostAPIChatInputApplicationCommandsJSONBody,
+  RESTPostAPIContextMenuApplicationCommandsJSONBody,
+} from "discord.js";
 import dotenv from "dotenv";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -6,9 +10,9 @@ import { loadCommands } from "./utils/commandLoader.js";
 
 dotenv.config();
 
-const token = process.env.DISCORD_TOKEN;
-const clientId = process.env.CLIENT_ID;
-const guildId = process.env.GUILD_ID;
+const token = process.env["DISCORD_TOKEN"];
+const clientId = process.env["CLIENT_ID"];
+const guildId = process.env["GUILD_ID"];
 
 if (!token || !clientId) {
   console.error(
@@ -20,12 +24,15 @@ if (!token || !clientId) {
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-const apiCommands = [];
+type AnyCommandJSON =
+  | RESTPostAPIChatInputApplicationCommandsJSONBody
+  | RESTPostAPIContextMenuApplicationCommandsJSONBody;
 
-const prepareApiCommands = async () => {
+const apiCommands: AnyCommandJSON[] = [];
+
+const prepareApiCommands = async (): Promise<void> => {
   const commandsPath = path.join(__dirname, "commands");
   const loadedCommandModules = await loadCommands(commandsPath);
-
   for (const commandModule of loadedCommandModules) {
     apiCommands.push(commandModule.data.toJSON());
     console.log(
@@ -49,18 +56,18 @@ const rest = new REST({ version: "10" }).setToken(token);
       `[Deploy] Started refreshing ${apiCommands.length} application (/) commands.`
     );
 
-    let data;
+    let data: { length: number };
     if (guildId) {
       console.log(`[Deploy] Deploying commands to guild: ${guildId}`);
-      data = await rest.put(
+      data = (await rest.put(
         Routes.applicationGuildCommands(clientId, guildId),
         { body: apiCommands }
-      );
+      )) as { length: number };
     } else {
       console.log("[Deploy] Deploying commands globally.");
-      data = await rest.put(Routes.applicationCommands(clientId), {
+      data = (await rest.put(Routes.applicationCommands(clientId), {
         body: apiCommands,
-      });
+      })) as { length: number };
     }
 
     console.log(
