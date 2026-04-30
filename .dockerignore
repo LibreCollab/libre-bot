@@ -1,0 +1,10 @@
+node_modules/
+.env
+.env.*
+.git
+.gitignore
+*.log
+dist/
+build/
+README.md
+docker-compose.yml
